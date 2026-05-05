@@ -3,61 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>錯題本</title>
+<title>學習助手</title>
 
 <style>
 body {
+  margin:0;
   font-family: Arial;
-  margin: 0;
-  background: #f5f5f5;
+  background:#f2f2f2;
 }
 
 .header {
-  padding: 15px;
-  font-size: 20px;
-  text-align: center;
-  background: white;
+  background:#1976d2;
+  color:white;
+  padding:15px;
+  text-align:center;
 }
 
 .container {
-  padding: 15px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  padding:10px;
 }
 
 .card {
-  background: white;
-  padding: 15px;
-  text-align: center;
-  border-radius: 10px;
+  background:white;
+  padding:12px;
+  margin-bottom:10px;
+  border-radius:10px;
 }
 
 .button {
-  padding: 12px;
-  margin-top: 15px;
-  background: #1976d2;
-  color: white;
-  border: none;
-  width: 100%;
-  border-radius: 8px;
+  background:#1976d2;
+  color:white;
+  border:none;
+  padding:12px;
+  width:100%;
+  border-radius:8px;
 }
 
 .tag {
-  padding: 8px;
-  background: #ddd;
-  border-radius: 6px;
-  margin: 5px;
-  display: inline-block;
-  cursor: pointer;
+  padding:6px 10px;
+  background:#ddd;
+  border-radius:6px;
+  margin:3px;
+  display:inline-block;
 }
 
-.tag.active {
-  background: #1976d2;
-  color: white;
+.active {
+  background:#1976d2;
+  color:white;
+}
+
+input, select {
+  width:100%;
+  padding:8px;
+  margin:5px 0;
 }
 
 </style>
@@ -65,83 +63,98 @@ body {
 
 <body>
 
-<div class="header">錯題本</div>
+<div class="header">學習錯題本</div>
 
 <div class="container">
 
-  <h3>分類</h3>
-  <div class="grid" id="subjects"></div>
+<h3>篩選</h3>
+<select id="filterSubject">
+<option>全部</option>
+<option>數學</option>
+<option>英文</option>
+<option>物理</option>
+</select>
 
-  <button class="button" onclick="addQuestion()">添加錯題</button>
+<select id="filterLevel">
+<option>全部</option>
+<option>不懂</option>
+<option>略懂</option>
+<option>懂了</option>
+</select>
 
-  <h3>錯題列表</h3>
-  <div id="list"></div>
+<button class="button" onclick="applyFilter()">套用篩選</button>
+
+<hr>
+
+<h3>新增錯題</h3>
+
+<input id="subject" placeholder="科目">
+<select id="level">
+<option>不懂</option>
+<option>略懂</option>
+<option>懂了</option>
+</select>
+
+<input id="wrong" placeholder="錯誤次數">
+<input id="correct" placeholder="正確次數">
+
+<button class="button" onclick="add()">新增</button>
+
+<hr>
+
+<h3>列表</h3>
+<div id="list"></div>
 
 </div>
 
 <script>
 
-let subjects = ["數學","英文","物理","化學","語文","生物","地理","歷史","科學","政治","其他"];
+let data = JSON.parse(localStorage.getItem("db")||"[]");
 
-let data = JSON.parse(localStorage.getItem("data") || "[]");
-
-let selectedSubject = "全部";
-
-function renderSubjects(){
-  let html = "";
-  subjects.forEach(s=>{
-    html += `<div class="tag ${selectedSubject==s?'active':''}" onclick="selectSubject('${s}')">${s}</div>`;
-  });
-  document.getElementById("subjects").innerHTML = html;
+function save(){
+  localStorage.setItem("db", JSON.stringify(data));
 }
 
-function selectSubject(s){
-  selectedSubject = s;
-  renderSubjects();
-  renderList();
-}
-
-function addQuestion(){
-  let subject = prompt("科目?");
-  let level = prompt("熟練度(不懂/略懂/懂了)");
-  let wrong = prompt("錯幾次?");
-  let correct = prompt("對幾次?");
-  
+function add(){
   let item = {
-    subject,
-    level,
-    wrong,
-    correct,
-    time: new Date().toLocaleDateString()
+    subject: subject.value,
+    level: level.value,
+    wrong: wrong.value,
+    correct: correct.value,
+    date: new Date().toLocaleDateString()
   };
-
   data.push(item);
-  localStorage.setItem("data", JSON.stringify(data));
-  renderList();
+  save();
+  render(data);
 }
 
-function renderList(){
-  let list = data.filter(d=>{
-    return selectedSubject==="全部" || d.subject===selectedSubject;
-  });
-
-  let html = "";
+function render(list){
+  let html="";
   list.forEach(d=>{
-    html += `
-      <div class="card">
-        <b>${d.subject}</b><br>
-        熟練度: ${d.level}<br>
-        錯: ${d.wrong} / 對: ${d.correct}<br>
-        ${d.time}
-      </div>
-    `;
+    html+=`
+    <div class="card">
+    <b>${d.subject}</b><br>
+    熟練度: ${d.level}<br>
+    錯:${d.wrong} 對:${d.correct}<br>
+    ${d.date}
+    </div>`;
   });
-
-  document.getElementById("list").innerHTML = html;
+  document.getElementById("list").innerHTML=html;
 }
 
-renderSubjects();
-renderList();
+function applyFilter(){
+  let s = filterSubject.value;
+  let l = filterLevel.value;
+
+  let result = data.filter(d=>{
+    return (s==="全部"||d.subject===s)
+    && (l==="全部"||d.level===l);
+  });
+
+  render(result);
+}
+
+render(data);
 
 </script>
 
